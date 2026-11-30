@@ -2,8 +2,15 @@ name: Update countdown image
 
 on:
   schedule:
-    - cron: "*/59 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: countdown
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -20,10 +27,15 @@ jobs:
 
       - run: python count.py
 
-      - run: |
+      - name: Publish to countdown-assets branch
+        run: |
+          mkdir /tmp/out
+          cp timer-email.gif timer-email.png /tmp/out/
           git config user.name "github-actions"
           git config user.email "github-actions@github.com"
-          git add timer-email.png
-          git add timer-email.gif
-          git commit -m "Auto-update countdown image" || echo "No changes"
-          git push
+          git checkout --orphan countdown-assets
+          git rm -rf . -q
+          cp /tmp/out/timer-email.gif /tmp/out/timer-email.png .
+          git add timer-email.gif timer-email.png
+          git commit -m "Auto-update countdown image"
+          git push --force origin countdown-assets
